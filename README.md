@@ -3,6 +3,12 @@
 3D プリンタのスライサー (Orca Slicer など) の感覚で使える、ホビー CNC 用のスライスソフトです。
 DXF / SVG / STL を読み込んで、材料・板厚・エンドミルを選び「スライス」を押すだけで、Mach3 用の `.tap` (G コード) を作ります。
 
+![削りシミュレーション](docs/screenshot-simulation.png)
+
+| ① 準備 (読み込み・自動認識) | ② プレビュー (ツールパス) |
+|---|---|
+| ![準備画面](docs/screenshot-prepare.png) | ![プレビュー画面](docs/screenshot-preview.png) |
+
 
 ## ダウンロード
 

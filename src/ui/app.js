@@ -80,6 +80,28 @@ export function start() {
   bindSim();
   renderAll();
   viewer.view('iso', J());
+  runDemoHash();
+}
+
+// URL の #demo / #demo-preview / #demo-sim でサンプルを自動表示 (README のスクリーンショット用)
+function runDemoHash() {
+  const m = /^#demo(?:-(preview|sim))?$/.exec(location.hash);
+  if (!m) return;
+  loadSample();
+  if (!m[1]) return;
+  setTimeout(() => {
+    slice();
+    if (m[1] !== 'sim') return;
+    const wait = setInterval(() => {
+      if (!state.sim || !state.result) return;
+      clearInterval(wait);
+      advanceTo(state.sim.total);
+      updateSimUI();
+      viewer.show('sim', true); viewer.show('stock', false);
+      $('#simShowPath').checked = false; viewer.show('path', false);
+      $('#toast').classList.add('hidden');
+    }, 100);
+  }, 100);
 }
 
 // ---------- 上部ボタン ----------
