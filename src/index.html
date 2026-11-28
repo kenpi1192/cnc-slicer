@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNC Slicer — LY-3020 / Mach3</title>
+<!--STYLE-->
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="logo">◆</span> CNC Slicer <small>LY-3020 / Mach3</small></div>
+  <div class="tb-group">
+    <button id="btnOpen" class="tb" title="DXF / SVG / STL を読み込み (ドラッグ&ドロップでも可)">📂 読み込み</button>
+    <button id="btnShape" class="tb" title="長方形・円などの簡単な形を作る">▭ 図形</button>
+    <button id="btnSample" class="tb" title="サンプル部品を読み込み">サンプル</button>
+    <span class="sep"></span>
+    <button id="btnLoadProj" class="tb" title="プロジェクト (.cncproj) を開く">開く</button>
+    <button id="btnSaveProj" class="tb" title="プロジェクトを保存">保存</button>
+    <button id="btnHelp" class="tb" title="使い方">？</button>
+  </div>
+  <nav class="modes">
+    <button id="modePrepare" class="mode active">① 準備</button>
+    <button id="modePreview" class="mode">② プレビュー</button>
+  </nav>
+  <div class="tb-group right">
+    <button id="btnSlice" class="primary">スライス</button>
+    <button id="btnExport" class="primary alt" disabled>.tap 書き出し</button>
+  </div>
+  <input type="file" id="fileInput" accept=".dxf,.svg,.stl" multiple hidden>
+  <input type="file" id="projInput" accept=".cncproj,.json" hidden>
+</header>
+
+<main>
+  <aside id="left" class="panel"></aside>
+  <section id="center">
+    <div id="viewport"></div>
+    <div class="viewbar">
+      <button data-view="iso" title="斜めから">斜め</button>
+      <button data-view="top" title="上から">上</button>
+      <button data-view="front" title="正面から">正面</button>
+      <span class="sep"></span>
+      <button id="btnArrange" title="部品を自動で並べる">自動配置</button>
+    </div>
+    <div id="dropHint" class="drop-hint">ここに DXF / SVG / STL をドロップ</div>
+    <div id="empty" class="empty">
+      <h2>はじめに</h2>
+      <ol>
+        <li><b>読み込み</b> で DXF / SVG / STL を開く (ドラッグ&ドロップ可)</li>
+        <li>左で <b>材料・板厚・工具</b> を選ぶ (条件は自動で入ります)</li>
+        <li>右の一覧で加工内容 (外周 / 穴 / ポケット…) を確認</li>
+        <li><b>スライス</b> → <b>シミュレーション</b>で確認</li>
+        <li><b>.tap 書き出し</b> → Mach3 で原点合わせして実行</li>
+      </ol>
+      <p><button id="btnSample2" class="primary">サンプルで試す</button></p>
+    </div>
+    <div id="simbar" class="simbar hidden">
+      <button id="simPlay" class="round" title="再生/一時停止 (Space)">▶</button>
+      <button id="simReset" class="round" title="最初に戻す">⏮</button>
+      <button id="simEnd" class="round" title="最後まで">⏭</button>
+      <select id="simSpeed" title="再生速度">
+        <option value="1">×1 実時間</option><option value="5">×5</option><option value="20">×20</option>
+        <option value="60" selected>×60</option><option value="200">×200</option><option value="1000">×1000</option>
+      </select>
+      <input type="range" id="simSlider" min="0" max="1000" value="0" step="1">
+      <span id="simTime" class="mono">0:00 / 0:00</span>
+      <label class="chk"><input type="checkbox" id="simShowCut" checked> 削り表示</label>
+      <label class="chk"><input type="checkbox" id="simShowPath" checked> パス</label>
+      <label class="chk"><input type="checkbox" id="simShowTool" checked> 工具</label>
+    </div>
+    <div id="busy" class="busy hidden"><div class="spinner"></div><div id="busyText">スライス中…</div></div>
+    <div id="simInfo" class="siminfo hidden"></div>
+  </section>
+  <aside id="right" class="panel"></aside>
+</main>
+<div id="modal" class="modal hidden"><div class="modal-box"><div id="modalBody"></div></div></div>
+<div id="toast" class="toast hidden"></div>
+<!--SCRIPT-->
+</body>
+</html>

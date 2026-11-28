@@ -1,0 +1,19 @@
+{
+  "name": "cnc-slicer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LY-3020 / Mach3 向け かんたん CNC スライサー",
+  "scripts": {
+    "dev": "node tools/build.mjs --serve",
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "clipper-lib": "^6.4.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

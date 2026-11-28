@@ -1,0 +1,6 @@
+node_modules/
+dist/
+build/
+mac/.build/
+.claude/
+.DS_Store
