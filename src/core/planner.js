@@ -120,7 +120,7 @@ export function plan(project, onProgress = () => {}) {
     gi++;
     const cut = getCut(job, g.tool);
     const ctx = {
-      tool: g.tool, cut, top, retractZ: T + H.retract, safeZ: T + H.safe,
+      tool: g.tool, cut, top, stockTop: T, retractZ: T + H.retract, safeZ: T + H.safe,
       direction: job.strategy.direction, entry: job.strategy.entry, finishPass: job.strategy.finishPass,
       warn,
     };

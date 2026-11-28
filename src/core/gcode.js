@@ -81,7 +81,7 @@ function header(lines, project, result, jobs) {
     lines.push(`(ZERO XY: ${o.xy})`);
     lines.push(`(ZERO Z : ${o.z})`);
     for (const j of jobs) {
-      lines.push(`(TOOL: D${fmt(j.tool.diameter)} ${j.tool.flutes}F FLAT  S${Math.round(j.cut.rpm)} F${Math.round(j.cut.feed)} PLUNGE ${Math.round(j.cut.plunge)} DOC ${fmt(j.cut.doc)})`);
+      lines.push(`(TOOL: D${fmt(j.tool.diameter)} ${j.tool.flutes}F FLAT  S${Math.round(j.cut.rpm)} F${Math.round(j.cut.feed)} PLUNGE ${Math.round(j.cut.plunge)} DOC ${fmt(j.cut.doc)}${j.cut.skinDoc > 0 ? ` TOP-PASS ${fmt(j.cut.skinDoc)}` : ""})`);
     }
     lines.push(`(EST. TIME: ${Math.ceil(min)} MIN)`);
   }

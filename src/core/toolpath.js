@@ -53,9 +53,16 @@ export class PathBuilder {
   }
 }
 
-export function depthLevels(zFrom, zTo, doc) {
+// skin = { top, doc }: 素材の元の上面から始まるときは 1 パス目だけ skin.doc にする (アルマイト層など)
+function skinOf(ctx) { return ctx.cut.skinDoc > 0 ? { top: ctx.stockTop ?? ctx.top, doc: ctx.cut.skinDoc } : null; }
+
+export function depthLevels(zFrom, zTo, doc, skin) {
   const d = zFrom - zTo;
   if (d <= EPS) return [];
+  if (skin && skin.doc > 0 && skin.doc < doc && zFrom >= skin.top - 1e-4 && d > skin.doc + EPS) {
+    const z1 = zFrom - skin.doc;
+    return [z1, ...depthLevels(z1, zTo, doc)];
+  }
   const n = Math.max(1, Math.ceil(d / doc - 1e-6));
   const out = [];
   for (let k = 1; k <= n; k++) out.push(zFrom - d * k / n);
@@ -272,7 +279,7 @@ export function profile(pb, ctx, loop, side, zFrom, zTo, opt = {}) {
       }
     }
   };
-  cutPasses(rough, () => depthLevels(zFrom, zTo, cut.doc), false);
+  cutPasses(rough, () => depthLevels(zFrom, zTo, cut.doc, skinOf(ctx)), false);
   if (finishOn) {
     const fdoc = Math.max(cut.doc, Math.min(tool.diameter, tool.fluteLength - 0.5));
     pb.retract();
@@ -336,7 +343,7 @@ export function pocket(pb, ctx, region, zFrom, zTo, opt = {}) {
   const link = offset(center, 0.02);
   const ramp = ctx.entry === 'ramp' ? cut.rampAngle : 0;
   let zp = zFrom;
-  for (const z of depthLevels(zFrom, zTo, cut.doc)) {
+  for (const z of depthLevels(zFrom, zTo, cut.doc, skinOf(ctx))) {
     clearLevel(pb, ctx, rings, link, zp, z, ramp);
     zp = z;
   }
@@ -366,8 +373,11 @@ export function drill(pb, ctx, x, y, zFrom, zTo, peck) {
   pb.travel(x, y, approachZ(ctx, zFrom));
   let z = zFrom;
   const p = peck > 0 ? peck : Math.min(ctx.tool.diameter, Math.max(0.5, cut.doc * 2.5));
+  const sk = skinOf(ctx);
+  let first = !!(sk && zFrom >= sk.top - 1e-4);
   while (z > zTo + EPS) {
-    const n = Math.max(zTo, z - p);
+    const n = Math.max(zTo, z - (first ? Math.min(p, sk.doc) : p));
+    first = false;
     pb.feed(x, y, n, cut.plunge);
     if (n > zTo + EPS) {
       pb.rapid(x, y, approachZ(ctx, zFrom));
@@ -386,7 +396,7 @@ export function engrave(pb, ctx, path, closed, zFrom, zTo) {
     pb.travel(L[0][0], L[0][1], approachZ(ctx, zFrom));
     pb.plungeTo(zFrom, cut.plunge);
     let zp = zFrom, s = 0;
-    for (const z of depthLevels(zFrom, zTo, cut.doc)) {
+    for (const z of depthLevels(zFrom, zTo, cut.doc, skinOf(ctx))) {
       s = cutLoop(pb, L, { zFrom: zp, zTo: z, ramp: 0, feed: cut.feed, plunge: cut.plunge, startS: s });
       zp = z;
     }
@@ -397,7 +407,7 @@ export function engrave(pb, ctx, path, closed, zFrom, zTo) {
     const d1 = (pts[pts.length - 1][0] - c.x) ** 2 + (pts[pts.length - 1][1] - c.y) ** 2;
     if (d1 < d0) pts = pts.slice().reverse();
     pb.travel(pts[0][0], pts[0][1], approachZ(ctx, zFrom));
-    for (const z of depthLevels(zFrom, zTo, cut.doc)) {
+    for (const z of depthLevels(zFrom, zTo, cut.doc, skinOf(ctx))) {
       pb.plungeTo(z, cut.plunge);
       for (let i = 1; i < pts.length; i++) pb.feed(pts[i][0], pts[i][1], z, cut.feed);
       pts = pts.slice().reverse();
@@ -412,7 +422,7 @@ export function facing(pb, ctx, W, H, zFrom, zTo) {
   const r = tool.diameter / 2;
   const so = tool.diameter * 0.7;
   const xa = -r - 1, xb = W + r + 1;
-  for (const z of depthLevels(zFrom, zTo, cut.doc)) {
+  for (const z of depthLevels(zFrom, zTo, cut.doc, skinOf(ctx))) {
     const rows = [];
     for (let y = 0; y < H + so * 0.5; y += so) rows.push(Math.min(y, H));
     if (rows[rows.length - 1] < H) rows.push(H);
@@ -452,7 +462,7 @@ export function rough3d(pb, ctx, maps, fill, top, opt = {}) {
   if (!Number.isFinite(lowest)) return false;
   const ramp = ctx.entry === 'ramp' ? cut.rampAngle : 0;
   let zp = top;
-  const levels = depthLevels(top, lowest, cut.doc);
+  const levels = depthLevels(top, lowest, cut.doc, skinOf(ctx));
   const mask = new Uint8Array(D.length);
   for (const z of levels) {
     for (let i = 0; i < D.length; i++) mask[i] = fmask[i] && D[i] <= z + 1e-6 ? 1 : 0;

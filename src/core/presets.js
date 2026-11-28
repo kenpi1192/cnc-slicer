@@ -28,10 +28,12 @@ export const DEFAULT_TOOLS = [
 
 // 各材料: 直径ごとの {rpm, feed(送り), plunge(切り込み速度), doc(1回の切込み深さ)}
 // stepover: ポケットの横送り (工具径比), finish: 仕上げ代 mm, ramp: ランプ角 deg, tab: タブ高さ mm
+// skin: 上面の硬い層 (アルマイト等) を抜く 1 パス目の切込み mm (無い材料は 0)
 export const MATERIALS = {
   alu: {
     name: 'アルミ (A5052 / A2017)', en: 'ALUMINUM', color: '#c9ced4',
     stepover: 0.35, finish: 0.1, ramp: 2, tab: 0.6,
+    skin: 0.1,   // 上面 (アルマイト層) の 1 パス目だけこの深さにする mm
     table: {
       2: { rpm: 18000, feed: 250, plunge: 40, doc: 0.25 },
       3: { rpm: 16000, feed: 350, plunge: 50, doc: 0.4 },

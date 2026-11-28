@@ -24,6 +24,7 @@ export function defaultJob() {
       spotDepth: 0.5,
       peck: 0,              // 穴あけペック量 0 = 自動
       clearSmallHoles: true, // 小さい抜き穴は中まで削る (抜きカスを残さない)
+      topSkin: -1,          // 上面の 1 パス目の切込み mm (-1 = 材料から自動, 0 = しない)
     },
     heights: { auto: true, retract: 3, safe: 15 },  // 素材上面からの高さ
     tabs: { enabled: true, count: 0, width: 4, height: 0 },   // count 0 = 自動, height 0 = 材料から自動
@@ -51,6 +52,8 @@ export function getCut(job, tool) {
   c.feed = Math.min(job.machine.maxFeed, c.feed);
   c.plunge = Math.min(c.feed, c.plunge);
   c.doc = Math.max(0.05, Math.min(c.doc, tool.fluteLength));
+  const skin = s.topSkin >= 0 ? s.topSkin : (mat.skin || 0);
+  c.skinDoc = skin > 0 && skin < c.doc ? Math.max(0.01, skin) : 0;
   c.chipload = c.feed / (c.rpm * tool.flutes);
   return c;
 }

@@ -378,6 +378,8 @@ function renderLeft() {
     numRow('ポケットの横送り', cut.stepover / ct.diameter * 100, set(v => { s.stepoverPct = Math.min(90, Math.max(5, v)); }), { unit: '% 工具径', step: 5, overridden: s.stepoverPct > 0 }),
     chkRow('仕上げパスを入れる', s.finishPass, set(v => { s.finishPass = v; }), { title: '最後に壁を薄く削って寸法と面をきれいにします' }),
     s.finishPass ? numRow('仕上げ代', cut.finish, set(v => { s.finishAllowance = Math.max(0, v); }), { unit: 'mm', step: 0.05, overridden: s.finishAllowance >= 0 }) : null,
+    chkRow('上面だけ浅く切り込む (アルマイト等)', cut.skinDoc > 0 || s.topSkin > 0, set(v => { s.topSkin = v ? (materialInfo(job).skin || 0.1) : 0; }), { title: '素材の上面から削り始める 1 パス目だけ切込みを浅くします。アルマイトなど硬い表面層で工具に負担がかかるのを防ぎます (アルミは初期値で ON)' }),
+    (cut.skinDoc > 0 || s.topSkin > 0) ? numRow('上面 1 パス目の切込み', s.topSkin >= 0 ? s.topSkin : (materialInfo(job).skin || 0), set(v => { s.topSkin = Math.max(0.01, v); }), { unit: 'mm', step: 0.02, min: 0.01, overridden: s.topSkin >= 0, title: `2 パス目以降は通常の切込み (${cut.doc} mm)。通常の切込みより浅いときだけ効きます` }) : null,
     numRow('貫通時の切り込み', s.overcut, set(v => { s.overcut = Math.max(0, v); }), { unit: 'mm', step: 0.05, title: '抜き加工で捨て板に食い込ませる量' }),
   ]));
 
