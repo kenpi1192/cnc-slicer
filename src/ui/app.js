@@ -1,9 +1,9 @@
 // メイン UI
 import { defaultJob, getTool, getCut, getHeights, tabHeight, materialInfo } from '../core/settings.js';
-import { MATERIALS, materialCut } from '../core/presets.js';
+import { MATERIALS, MACHINES, materialCut } from '../core/presets.js';
 import { parseDXF } from '../import/dxf.js';
 import { parseSVG } from '../import/svg.js';
-import { parseSTL, rotateTris } from '../import/stl.js';
+import { parseSTL, rotateTris, autoOrient } from '../import/stl.js';
 import { partFrom2D, partFromSTL, rebuildSTLFeatures, FEATURE_TYPES, allowedTypes, instanceSize, uid, classifyCircle } from '../core/features.js';
 import { plan } from '../core/planner.js';
 import { buildTapFiles } from '../core/gcode.js';
@@ -49,7 +49,10 @@ function loadJob() {
   const d = defaultJob();
   try {
     const s = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
-    if (s) return deepMerge(d, s);
+    if (s) {
+      if (s.machine && !s.machine.id) delete s.machine; // v0.1 の保存設定 → 新しい機械プリセットを使う
+      return deepMerge(d, s);
+    }
   } catch (_) { /* ignore */ }
   return d;
 }
@@ -161,7 +164,13 @@ async function handleFiles(files) {
       if (ext === 'dxf') part = partFrom2D(name, parseDXF(await f.text()), J());
       else if (ext === 'svg') part = partFrom2D(name, parseSVG(await f.text()), J());
       else if (ext === 'stl') {
-        part = partFromSTL(name, parseSTL(await f.arrayBuffer()), J());
+        let tris = parseSTL(await f.arrayBuffer());
+        if (J().autoOrient !== false) {
+          const o = autoOrient(tris);
+          tris = o.tris;
+          if (o.flipped || o.rotatedZ) toast(`${f.name}: 斜めに置かれていたので、一番広い面を底にして置き直しました`);
+        }
+        part = partFromSTL(name, tris, J());
         if (J().stock.auto && (P().parts.length === 0 || part.height > J().stock.t)) J().stock.t = r2(part.height);
       } else { toast(`${f.name}: 対応していない形式です (DXF / SVG / STL)`, true); continue; }
       addPart(part);
@@ -268,6 +277,8 @@ function refreshStock() {
 function refreshParts() { viewer.setParts(P(), state.selected); }
 function refreshScene() {
   viewer.setMachine(J());
+  const mn = document.querySelector('#machineName');
+  if (mn) mn.textContent = `${J().machine.id && J().machine.id !== 'custom' ? J().machine.id : `${J().machine.x}×${J().machine.y}`} / Mach3`;
   refreshStock();
   refreshParts();
 }
@@ -319,6 +330,7 @@ function renderLeft() {
     job.stock.auto ? numRow('周りの余白', job.stock.margin, set(v => { job.stock.margin = v; fitStock(); }, true), { unit: 'mm', min: 0 }) : null,
     numRow('幅 (X)', job.stock.w, set(v => { job.stock.w = v; }, true), { unit: 'mm', min: 1, disabled: job.stock.auto }),
     numRow('奥行 (Y)', job.stock.h, set(v => { job.stock.h = v; }, true), { unit: 'mm', min: 1, disabled: job.stock.auto }),
+    chkRow('STL を自動で寝かせる', job.autoOrient !== false, set(v => { job.autoOrient = v; }), { title: '斜めや縦に置かれた STL を、一番広い平らな面を下にして読み込みます' }),
     mat.note ? h('div', { class: 'note' }, mat.note) : null,
   ]));
 
@@ -412,12 +424,16 @@ function renderLeft() {
 
   const mc = job.machine;
   L.append(section('機械', [
-    numRow('X 加工範囲', mc.x, set(v => { mc.x = v; }, true), { unit: 'mm' }),
-    numRow('Y 加工範囲', mc.y, set(v => { mc.y = v; }, true), { unit: 'mm' }),
-    numRow('Z ストローク', mc.z, set(v => { mc.z = v; }), { unit: 'mm' }),
-    numRow('最高回転数', mc.maxRpm, set(v => { mc.maxRpm = v; }), { unit: 'rpm', step: 1000 }),
-    numRow('最低回転数', mc.minRpm, set(v => { mc.minRpm = v; }), { unit: 'rpm', step: 1000 }),
-    numRow('最大送り', mc.maxFeed, set(v => { mc.maxFeed = v; }), { unit: 'mm/min', step: 100 }),
+    selRow('機種', mc.id || 'custom', [...Object.values(MACHINES).map(m => [m.id, m.name]), ['custom', 'カスタム']], set(v => {
+      if (MACHINES[v]) job.machine = { ...MACHINES[v] }; else job.machine.id = 'custom';
+      if (job.stock.auto) arrange();
+    }, true)),
+    numRow('X 加工範囲', mc.x, set(v => { mc.x = v; mc.id = 'custom'; }, true), { unit: 'mm' }),
+    numRow('Y 加工範囲', mc.y, set(v => { mc.y = v; mc.id = 'custom'; }, true), { unit: 'mm' }),
+    numRow('Z ストローク', mc.z, set(v => { mc.z = v; mc.id = 'custom'; }), { unit: 'mm' }),
+    numRow('最高回転数', mc.maxRpm, set(v => { mc.maxRpm = v; mc.id = 'custom'; }), { unit: 'rpm', step: 1000 }),
+    numRow('最低回転数', mc.minRpm, set(v => { mc.minRpm = v; mc.id = 'custom'; }), { unit: 'rpm', step: 1000 }),
+    numRow('最大送り', mc.maxFeed, set(v => { mc.maxFeed = v; mc.id = 'custom'; }), { unit: 'mm/min', step: 100 }),
     numRow('早送り速度 (時間計算用)', mc.rapid, set(v => { mc.rapid = Math.max(100, v); }), { unit: 'mm/min', step: 100 }),
     h('div', { class: 'row' }, h('span'), h('button', { class: 'small', onclick: () => { if (confirm('すべての設定を初期値に戻しますか？')) { state.project.job = defaultJob(); changed(true); } } }, '設定を初期化')),
   ]));
@@ -468,6 +484,7 @@ function partsPanel() {
       card.append(h('div', { class: 'part-ctl' }, '向き:',
         h('button', { class: 'small', onclick: () => { part.tris = rotateTris(part.tris, 'x'); rebuildSTLFeatures(part, job); if (job.stock.auto) { job.stock.t = r2(Math.max(job.stock.t, part.height)); arrange(); } changed(true); } }, 'X軸 90°'),
         h('button', { class: 'small', onclick: () => { part.tris = rotateTris(part.tris, 'y'); rebuildSTLFeatures(part, job); if (job.stock.auto) { job.stock.t = r2(Math.max(job.stock.t, part.height)); arrange(); } changed(true); } }, 'Y軸 90°'),
+        h('button', { class: 'small', title: '一番広い平らな面を下にして置き直す', onclick: () => { part.tris = autoOrient(part.tris).tris; rebuildSTLFeatures(part, job); if (job.stock.auto) { job.stock.t = r2(part.height); arrange(); } changed(true); } }, '底面を自動'),
         Math.abs(part.height - job.stock.t) > 0.01 ? h('button', { class: 'small', title: '板厚をモデルの高さに合わせる', onclick: () => { job.stock.t = r2(part.height); changed(true); } }, '板厚を合わせる') : null));
     }
     // フィーチャー
@@ -923,7 +940,7 @@ function roundRect(w, hh, r) {
 }
 
 function helpDialog() {
-  const close = modal(h('div', { style: 'max-width:640px' }, h('h2', {}, '使い方 (LY-3020 + Mach3)'), h('div', { html: `
+  const close = modal(h('div', { style: 'max-width:640px' }, h('h2', {}, '使い方 (LY-2030 + Mach3)'), h('div', { html: `
   <ol>
     <li><b>読み込み</b>: DXF / SVG (2D の板もの)、STL (板もの or 3D) をドラッグ&ドロップ。<br>
       DXF のレイヤー名に <code>POCKET_1.5</code> (深さ1.5mmのポケット)、<code>ENGRAVE_0.3</code> (彫刻)、<code>IGNORE</code> (無視) と書くと自動で設定されます。</li>

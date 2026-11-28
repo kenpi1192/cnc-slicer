@@ -3,13 +3,14 @@ import { MACHINES, DEFAULT_TOOLS, MATERIALS, materialCut } from './presets.js';
 
 export function defaultJob() {
   return {
-    machine: { ...MACHINES['LY-3020'] },
+    machine: { ...MACHINES['LY-2030'] },
     material: 'alu',
     stock: { w: 120, h: 80, t: 3, auto: true, margin: 6 },
     origin: { xy: 'lowerleft', z: 'top' },   // xy: lowerleft | center | upperleft,  z: top | bottom
     tools: DEFAULT_TOOLS.map(t => ({ ...t })),
     toolId: 'em3',          // メイン工具
     autoTool: true,         // 小さい穴などに細い工具を自動で使う
+    autoOrient: true,       // 斜めの STL を一番広い面を下にして置き直す
     cutOverrides: {},       // toolId -> {rpm, feed, plunge, doc, ...} 手動変更分
     strategy: {
       direction: 'climb',   // climb (ダウンカット) | conventional (アップカット)

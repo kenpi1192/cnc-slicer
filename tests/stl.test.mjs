@@ -80,3 +80,44 @@ test('3D dome STL → rough + finish without gouging', () => {
   assert.equal(gouge, 0);
   assert.ok(high < 200, '仕上げ残りが多すぎる ' + high);
 });
+
+test('tilted STL is laid flat automatically', async () => {
+  const { autoOrient, trisBounds, analyzeTris } = await import('../src/import/stl.js');
+  const base = new THREE.ExtrudeGeometry(rectShape(40, 30, [circlePath(8, 8, 2.5)]), { depth: 3, bevelEnabled: false, curveSegments: 48 });
+  const ring = new THREE.ExtrudeGeometry(rectShape(40, 30, [circlePath(8, 8, 2.5), rectPath(15, 10, 20, 10)]), { depth: 3, bevelEnabled: false, curveSegments: 48 });
+  ring.translate(0, 0, 3);
+  // 斜めに傾けて、さらに Z まわりにも回す
+  for (const g of [base, ring]) { g.rotateX(0.7); g.rotateY(-0.4); g.rotateZ(0.5); }
+  const tilted = trisOf([base, ring]);
+  assert.equal(analyzeTris(tilted).isPlate, false, '傾いた状態では板と判定されない');
+  const { tris, flipped } = autoOrient(tilted);
+  assert.ok(flipped);
+  const b = trisBounds(tris);
+  console.log('bounds', (b.x1 - b.x0).toFixed(3), (b.y1 - b.y0).toFixed(3), (b.z1 - b.z0).toFixed(3));
+  assert.ok(Math.abs(b.z1 - b.z0 - 6) < 0.01, '高さ 6mm');
+  const dims = [b.x1 - b.x0, b.y1 - b.y0].sort((a, c) => a - c);
+  assert.ok(Math.abs(dims[0] - 30) < 0.02 && Math.abs(dims[1] - 40) < 0.02, '40×30 に戻る');
+  const job = defaultJob();
+  const part = partFromSTL('tilted', tris, job);
+  assert.equal(part.kind, 'plate');
+  // 一番広い面 (ポケットの無い底面) が下 → ポケットは上向き
+  assert.deepEqual(part.features.map(f => f.type).sort(), ['inside', 'outside', 'pocket']);
+});
+
+test('upright-on-side plate is laid on its big face', async () => {
+  const { autoOrient, trisBounds } = await import('../src/import/stl.js');
+  const g = new THREE.BoxGeometry(50, 4, 20); // 板が立っている
+  const { tris, flipped } = autoOrient(trisOf([g]));
+  const b = trisBounds(tris);
+  assert.ok(flipped);
+  assert.ok(Math.abs(b.z1 - b.z0 - 4) < 0.01, '厚み 4mm が Z になる');
+});
+
+test('already-flat model is left as is', async () => {
+  const { autoOrient } = await import('../src/import/stl.js');
+  const g = new THREE.BoxGeometry(50, 20, 4); g.translate(25, 10, 2);
+  const t = trisOf([g]);
+  const r = autoOrient(t);
+  assert.equal(r.flipped, false);
+  assert.equal(r.rotatedZ, 0);
+});

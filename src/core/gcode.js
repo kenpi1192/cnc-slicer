@@ -74,7 +74,7 @@ function header(lines, project, result, jobs) {
   const o = originText(job);
   const min = jobs.reduce((s, j) => s + j.stats.time, 0);
   if (job.output.comments) {
-    lines.push('(CNC SLICER for LY-3020 / MACH3)');
+    lines.push(`(CNC SLICER for MACH3 - ${ascii(job.machine.id || 'CUSTOM')})`);
     lines.push(`(PROJECT: ${ascii(project.name || 'untitled')})`);
     lines.push(`(DATE: ${new Date().toISOString().slice(0, 16).replace('T', ' ')})`);
     lines.push(`(MATERIAL: ${ascii(mat ? mat.en : job.material)}  STOCK ${fmt(job.stock.w)} x ${fmt(job.stock.h)} x ${fmt(job.stock.t)} MM)`);

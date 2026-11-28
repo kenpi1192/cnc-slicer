@@ -1,9 +1,9 @@
 {
   "name": "cnc-slicer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "LY-3020 / Mach3 向け かんたん CNC スライサー",
+  "description": "LY-2030 / Mach3 向け かんたん CNC スライサー",
   "scripts": {
     "dev": "node tools/build.mjs --serve",
     "build": "node tools/build.mjs",

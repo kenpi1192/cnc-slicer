@@ -68,7 +68,7 @@ export class Viewer {
   setStock(job, color, opacity = 0.35) {
     this.clear('stock');
     const { w, h, t } = job.stock;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), new THREE.MeshStandardMaterial({ color, transparent: true, opacity, depthWrite: false, roughness: 0.8 }));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, t), new THREE.MeshStandardMaterial({ color, transparent: true, opacity, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
     m.position.set(w / 2, h / 2, t / 2);
     this.groups.stock.add(m);
     const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x9e9e9e }));
