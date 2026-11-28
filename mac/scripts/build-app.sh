@@ -4,7 +4,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 VERSION="${1:-0.1.0}"
-OUT="$ROOT/build"
+OUT="${BUILD_DIR:-$ROOT/build}"
 APP="$OUT/CNC Slicer.app"
 
 cd "$ROOT"
@@ -60,6 +60,7 @@ cat > "$APP/Contents/Info.plist" <<P
 $(doc dxf "DXF Drawing" Viewer)
 $(doc svg "SVG Drawing" Viewer)
 $(doc stl "STL Model" Viewer)
+$(doc 3mf "3MF Model" Viewer)
 $(doc cncproj "CNC Slicer Project" Editor)
   </array>
 </dict>

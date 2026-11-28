@@ -198,8 +198,9 @@ export function autoOrient(tris) {
     const area = len / 2;
     const d = nx * tris[i] + ny * tris[i + 1] + nz * tris[i + 2];
     let c = clusters.find(k => k.nx * nx + k.ny * ny + k.nz * nz > 0.9995 && Math.abs(k.d - d) < 0.05);
-    if (!c) { c = { nx, ny, nz, d, area: 0 }; clusters.push(c); }
+    if (!c) { c = { nx, ny, nz, d, area: 0, sx: 0, sy: 0, sz: 0 }; clusters.push(c); }
     c.area += area;
+    c.sx += nx * area; c.sy += ny * area; c.sz += nz * area;
   }
   // 2) モデルの一番外側にある面 (その面を下にしても他の部分が下に出ない) の中で最大のもの
   const cand = clusters.filter(c => {
@@ -216,7 +217,11 @@ export function autoOrient(tris) {
     if (down) best = down;
   }
   // 3) その面の法線を -Z に向ける (すでに真下を向いていれば何もしない)
-  if (best && best.nz > -0.9999) {
+  if (best) {
+    const L = Math.hypot(best.sx, best.sy, best.sz);
+    if (L > 0) { best.nx = best.sx / L; best.ny = best.sy / L; best.nz = best.sz / L; }
+  }
+  if (best && best.nz > -0.9999999) {
     out = rotateToDown(tris, best.nx, best.ny, best.nz);
     flipped = true;
   }

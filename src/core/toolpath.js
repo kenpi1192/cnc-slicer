@@ -234,10 +234,15 @@ export function profile(pb, ctx, loop, side, zFrom, zTo, opt = {}) {
   const { tool, cut } = ctx;
   const r = tool.diameter / 2;
   const base = normalize([loop]);
-  const finishOn = ctx.finishPass && cut.finish > 0;
-  const allow = finishOn ? cut.finish : 0;
+  let finishOn = ctx.finishPass && cut.finish > 0;
+  let allow = finishOn ? cut.finish : 0;
   const sign = side === 'outside' ? 1 : -1;
   let rough = offset(base, sign * (r + allow)).map(l => simplifyLoop(l, 0.002));
+  if (!rough.length && allow > 0) {
+    // 仕上げ代を取る余裕がない (工具径とほぼ同じ穴など) → 仕上げ代なしで一発で削る
+    allow = 0; finishOn = false;
+    rough = offset(base, sign * r).map(l => simplifyLoop(l, 0.002));
+  }
   if (!rough.length) {
     ctx.warn(`工具 φ${tool.diameter} が入らない形状があります (${opt.label || ''})`);
     return false;
@@ -318,10 +323,11 @@ function clearLevel(pb, ctx, rings, linkRegion, zPrev, z, ramp) {
 export function pocket(pb, ctx, region, zFrom, zTo, opt = {}) {
   const { tool, cut } = ctx;
   const r = tool.diameter / 2;
-  const finishOn = ctx.finishPass && cut.finish > 0;
-  const allow = finishOn ? cut.finish : 0;
+  let finishOn = ctx.finishPass && cut.finish > 0;
+  let allow = finishOn ? cut.finish : 0;
   const reg = normalize(region);
-  const center = offset(reg, -(r + allow));
+  let center = offset(reg, -(r + allow));
+  if (!center.length && allow > 0) { allow = 0; finishOn = false; center = offset(reg, -r); }
   if (!center.length) {
     ctx.warn(`工具 φ${tool.diameter} が入らないポケットがあります (${opt.label || ''})`);
     return false;

@@ -142,7 +142,7 @@ final class WebController: NSObject, ObservableObject, WKScriptMessageHandler, W
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         panel.canChooseDirectories = false
-        panel.allowedContentTypes = ["dxf", "svg", "stl", "cncproj", "json"].compactMap { UTType(filenameExtension: $0) }
+        panel.allowedContentTypes = ["dxf", "svg", "stl", "3mf", "cncproj", "json"].compactMap { UTType(filenameExtension: $0) }
         panel.begin { r in completionHandler(r == .OK ? panel.urls : nil) }
     }
 

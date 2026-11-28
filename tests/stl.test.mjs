@@ -94,7 +94,7 @@ test('tilted STL is laid flat automatically', async () => {
   assert.ok(flipped);
   const b = trisBounds(tris);
   console.log('bounds', (b.x1 - b.x0).toFixed(3), (b.y1 - b.y0).toFixed(3), (b.z1 - b.z0).toFixed(3));
-  assert.ok(Math.abs(b.z1 - b.z0 - 6) < 0.01, '高さ 6mm');
+  assert.ok(Math.abs(b.z1 - b.z0 - 6) < 0.001, '高さ 6mm');
   const dims = [b.x1 - b.x0, b.y1 - b.y0].sort((a, c) => a - c);
   assert.ok(Math.abs(dims[0] - 30) < 0.02 && Math.abs(dims[1] - 40) < 0.02, '40×30 に戻る');
   const job = defaultJob();
@@ -120,4 +120,31 @@ test('already-flat model is left as is', async () => {
   const r = autoOrient(t);
   assert.equal(r.flipped, false);
   assert.equal(r.rotatedZ, 0);
+});
+
+test('lay-flat is precise for arbitrarily rotated plate (no residual tilt)', async () => {
+  const { autoOrient, trisBounds } = await import('../src/import/stl.js');
+  const s = rectShape(30, 140, [circlePath(10, 10, 1.6), circlePath(20, 120, 1.6)]);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: false, curveSegments: 32 });
+  g.rotateX(1.234); g.rotateY(-0.777); g.rotateZ(2.1);
+  const { tris } = autoOrient(trisOf([g]));
+  const b = trisBounds(tris);
+  assert.ok(Math.abs(b.z1 - b.z0 - 1.5) < 0.001, `厚み ${(b.z1 - b.z0).toFixed(4)}`);
+  const job = defaultJob();
+  const part = partFromSTL('arm', tris, job);
+  assert.equal(part.features.filter(f => f.type === 'inside').length, 2, '穴が2つとも認識される');
+});
+
+test('φ3.2 hole with φ3 end mill is cut through', () => {
+  const g = new THREE.ExtrudeGeometry(rectShape(30, 20, [circlePath(10, 10, 1.6)]), { depth: 1.5, bevelEnabled: false, curveSegments: 48 });
+  const job = defaultJob();
+  const part = partFromSTL('m3', trisOf([g]), job);
+  job.stock = { w: 42, h: 32, t: 1.5 };
+  part.instances[0] = { x: 6, y: 6, rot: 0 };
+  const r = plan({ job, parts: [part] });
+  assert.deepEqual(r.warnings, []);
+  const sim = new StockSim(42, 32, 1.5, 0.05, 3);
+  for (const tj of r.toolJobs) simulateAll(sim, tj.moves, tj.tool.diameter);
+  for (const [dx, dy] of [[0, 0], [1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) assert.ok(sim.heightAt(16 + dx, 16 + dy) <= 0, `穴の中 (${dx},${dy}) が抜けている`);
+  assert.ok(sim.heightAt(16 + 1.8, 16) > 1.4, '穴の外は残る');
 });

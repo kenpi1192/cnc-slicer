@@ -3,7 +3,8 @@ import { defaultJob, getTool, getCut, getHeights, tabHeight, materialInfo } from
 import { MATERIALS, MACHINES, materialCut } from '../core/presets.js';
 import { parseDXF } from '../import/dxf.js';
 import { parseSVG } from '../import/svg.js';
-import { parseSTL, rotateTris, autoOrient } from '../import/stl.js';
+import { parseSTL, rotateTris, autoOrient, normalizeTris } from '../import/stl.js';
+import { parse3MF } from '../import/threemf.js';
 import { partFrom2D, partFromSTL, rebuildSTLFeatures, FEATURE_TYPES, allowedTypes, instanceSize, uid, classifyCircle } from '../core/features.js';
 import { plan } from '../core/planner.js';
 import { buildTapFiles } from '../core/gcode.js';
@@ -163,16 +164,24 @@ async function handleFiles(files) {
       let part;
       if (ext === 'dxf') part = partFrom2D(name, parseDXF(await f.text()), J());
       else if (ext === 'svg') part = partFrom2D(name, parseSVG(await f.text()), J());
-      else if (ext === 'stl') {
-        let tris = parseSTL(await f.arrayBuffer());
-        if (J().autoOrient !== false) {
-          const o = autoOrient(tris);
-          tris = o.tris;
-          if (o.flipped || o.rotatedZ) toast(`${f.name}: 斜めに置かれていたので、一番広い面を底にして置き直しました`);
+      else if (ext === 'stl' || ext === '3mf') {
+        // 3MF は中のオブジェクトごとに部品にする
+        const meshes = ext === 'stl' ? [{ name, tris: parseSTL(await f.arrayBuffer()) }] : await parse3MF(await f.arrayBuffer());
+        let fixed = 0;
+        for (const [mi, msh] of meshes.entries()) {
+          let tris = ext === '3mf' ? normalizeTris(msh.tris) : msh.tris;
+          if (J().autoOrient !== false) {
+            const o = autoOrient(tris);
+            tris = o.tris;
+            if (o.flipped || o.rotatedZ) fixed++;
+          }
+          const pname = meshes.length > 1 ? `${name}_${msh.name || mi + 1}` : name;
+          part = partFromSTL(pname, tris, J());
+          if (J().stock.auto && (P().parts.length === 0 || part.height > J().stock.t)) J().stock.t = r2(part.height);
+          if (mi < meshes.length - 1) { addPart(part); added++; }
         }
-        part = partFromSTL(name, tris, J());
-        if (J().stock.auto && (P().parts.length === 0 || part.height > J().stock.t)) J().stock.t = r2(part.height);
-      } else { toast(`${f.name}: 対応していない形式です (DXF / SVG / STL)`, true); continue; }
+        if (fixed) toast(`${f.name}: 斜めに置かれていた ${meshes.length > 1 ? `${fixed} 個の部品` : 'モデル'}を、一番広い面を底にして置き直しました`);
+      } else { toast(`${f.name}: 対応していない形式です (DXF / SVG / STL / 3MF)`, true); continue; }
       addPart(part);
       added++;
       if (part.kind === '2d' && part.features.some(x => x.geom.kind === 'open')) {
@@ -330,7 +339,7 @@ function renderLeft() {
     job.stock.auto ? numRow('周りの余白', job.stock.margin, set(v => { job.stock.margin = v; fitStock(); }, true), { unit: 'mm', min: 0 }) : null,
     numRow('幅 (X)', job.stock.w, set(v => { job.stock.w = v; }, true), { unit: 'mm', min: 1, disabled: job.stock.auto }),
     numRow('奥行 (Y)', job.stock.h, set(v => { job.stock.h = v; }, true), { unit: 'mm', min: 1, disabled: job.stock.auto }),
-    chkRow('STL を自動で寝かせる', job.autoOrient !== false, set(v => { job.autoOrient = v; }), { title: '斜めや縦に置かれた STL を、一番広い平らな面を下にして読み込みます' }),
+    chkRow('STL / 3MF を自動で寝かせる', job.autoOrient !== false, set(v => { job.autoOrient = v; }), { title: '斜めや縦に置かれた STL を、一番広い平らな面を下にして読み込みます' }),
     mat.note ? h('div', { class: 'note' }, mat.note) : null,
   ]));
 
@@ -458,11 +467,11 @@ function partsPanel() {
   const wrap = h('div');
   const parts = P().parts;
   wrap.append(h('div', { class: 'sec' }, h('h3', { style: 'cursor:default' }, `部品 (${parts.reduce((s, p) => s + p.instances.length, 0)})`)));
-  if (!parts.length) wrap.append(h('div', { class: 'help', style: 'padding:10px 14px' }, 'まだ部品がありません。DXF / SVG / STL を読み込むか、「図形」で作成してください。'));
+  if (!parts.length) wrap.append(h('div', { class: 'help', style: 'padding:10px 14px' }, 'まだ部品がありません。DXF / SVG / STL / 3MF を読み込むか、「図形」で作成してください。'));
   const job = J();
   for (const part of parts) {
     const sel = state.selected && state.selected.partId === part.id;
-    const kindName = { '2d': '2D', plate: '板 (STL)', '3d': '3D (STL)' }[part.kind];
+    const kindName = { '2d': '2D', plate: '板もの', '3d': '3D' }[part.kind];
     const card = h('div', { class: 'part' + (sel ? ' sel' : '') });
     card.append(h('div', { class: 'part-head', onclick: () => { state.selected = { partId: part.id, inst: 0 }; renderRight(); refreshParts(); } },
       h('span', { class: `badge k${part.kind}` }, kindName),

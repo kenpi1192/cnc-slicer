@@ -10,7 +10,7 @@
 <header id="top">
   <div class="brand"><span class="logo">◆</span> CNC Slicer <small id="machineName">LY-2030 / Mach3</small></div>
   <div class="tb-group">
-    <button id="btnOpen" class="tb" title="DXF / SVG / STL を読み込み (ドラッグ&ドロップでも可)">📂 読み込み</button>
+    <button id="btnOpen" class="tb" title="DXF / SVG / STL / 3MF を読み込み (ドラッグ&ドロップでも可)">📂 読み込み</button>
     <button id="btnShape" class="tb" title="長方形・円などの簡単な形を作る">▭ 図形</button>
     <button id="btnSample" class="tb" title="サンプル部品を読み込み">サンプル</button>
     <span class="sep"></span>
@@ -26,7 +26,7 @@
     <button id="btnSlice" class="primary">スライス</button>
     <button id="btnExport" class="primary alt" disabled>.tap 書き出し</button>
   </div>
-  <input type="file" id="fileInput" accept=".dxf,.svg,.stl" multiple hidden>
+  <input type="file" id="fileInput" accept=".dxf,.svg,.stl,.3mf" multiple hidden>
   <input type="file" id="projInput" accept=".cncproj,.json" hidden>
 </header>
 
@@ -41,11 +41,11 @@
       <span class="sep"></span>
       <button id="btnArrange" title="部品を自動で並べる">自動配置</button>
     </div>
-    <div id="dropHint" class="drop-hint">ここに DXF / SVG / STL をドロップ</div>
+    <div id="dropHint" class="drop-hint">ここに DXF / SVG / STL / 3MF をドロップ</div>
     <div id="empty" class="empty">
       <h2>はじめに</h2>
       <ol>
-        <li><b>読み込み</b> で DXF / SVG / STL を開く (ドラッグ&ドロップ可)</li>
+        <li><b>読み込み</b> で DXF / SVG / STL / 3MF を開く (ドラッグ&ドロップ可)</li>
         <li>左で <b>材料・板厚・工具</b> を選ぶ (条件は自動で入ります)</li>
         <li>右の一覧で加工内容 (外周 / 穴 / ポケット…) を確認</li>
         <li><b>スライス</b> → <b>シミュレーション</b>で確認</li>

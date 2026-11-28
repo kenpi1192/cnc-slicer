@@ -1,7 +1,7 @@
 # CNC Slicer — LY-2030 / Mach3 向け かんたん CAM
 
 3D プリンタのスライサー (Orca Slicer など) の感覚で使える、ホビー CNC 用のスライスソフトです。
-DXF / SVG / STL を読み込んで、材料・板厚・エンドミルを選び「スライス」を押すだけで、Mach3 用の `.tap` (G コード) を作ります。
+DXF / SVG / STL / 3MF を読み込んで、材料・板厚・エンドミルを選び「スライス」を押すだけで、Mach3 用の `.tap` (G コード) を作ります。
 
 ![削りシミュレーション](docs/screenshot-simulation.png)
 
@@ -20,7 +20,7 @@ DXF / SVG / STL を読み込んで、材料・板厚・エンドミルを選び�
 
 ## できること
 
-- **読み込み**: DXF (LINE / ARC / CIRCLE / LWPOLYLINE / SPLINE / ELLIPSE / ブロック)、SVG、STL (板もの・3D)。ドラッグ&ドロップ可
+- **読み込み**: DXF (LINE / ARC / CIRCLE / LWPOLYLINE / SPLINE / ELLIPSE / ブロック)、SVG、STL / 3MF (板もの・3D、Orca / Bambu Studio のプロジェクト 3MF も可、オブジェクトごとに部品化)。ドラッグ&ドロップ可
 - **STL の自動配置**: 斜めや縦に置かれたモデルも、一番広い平らな面を底にして寝かせ、XY の向きもそろえます
 - **機種**: LY-2030 (X200 × Y300、初期値) / LY-3020 (X300 × Y200) / カスタム
 - **自動認識**: 外形 → 外周カット (タブ付き)、穴 → 内周カット / 突き / 位置マーク、STL の段差 → ポケット
@@ -50,7 +50,7 @@ DXF のレイヤー名で指定もできます: `POCKET_1.5` (深さ 1.5mm の�
 |---|---|
 | `mac/` | Swift (SwiftUI + WKWebView) の Mac アプリ。メニュー、ファイルを開く/保存パネル、Finder からの関連付け |
 | `src/core/` | CAM エンジン (JavaScript): 形状認識、ツールパス、G コード、シミュレーション |
-| `src/import/` | DXF / SVG / STL 読み込み |
+| `src/import/` | DXF / SVG / STL / 3MF 読み込み |
 | `src/view/`, `src/ui/` | 3D 表示 (three.js) と画面 |
 | `tests/` | 削り込みチェック付きのテスト (`npm test`) |
 

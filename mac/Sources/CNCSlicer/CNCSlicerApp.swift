@@ -14,7 +14,7 @@ struct CNCSlicerApp: App {
         }
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("読み込み (DXF / SVG / STL)…") { web.command("open") }.keyboardShortcut("o")
+                Button("読み込み (DXF / SVG / STL / 3MF)…") { web.command("open") }.keyboardShortcut("o")
                 Button("プロジェクトを開く…") { web.command("openProject") }.keyboardShortcut("o", modifiers: [.command, .shift])
                 Divider()
                 Button("かんたん図形…") { web.command("shape") }.keyboardShortcut("n")
